@@ -705,7 +705,7 @@ GPT_PROMPT_CACHE_OPTIONS = {"mode": "explicit", "ttl": "30m"}
 
 
 def _supports_bedrock_prompt_caching(model_type: str | None) -> bool:
-    return model_type in ("claude", "nova")
+    return model_type in ("claude", "nova", "ergo")
 
 
 def _supports_gpt_explicit_caching(model_type: str | None, model_id: str | None) -> bool:
@@ -783,6 +783,8 @@ def get_model(session_id: str | None = None):
 
     if model_type == "claude":
         maxOutputTokens = chat.get_max_output_tokens(model_id)
+    elif model_type == "ergo":
+        maxOutputTokens = chat.get_max_output_tokens(model_id)
     else:
         maxOutputTokens = 5120
 
@@ -816,6 +818,16 @@ def get_model(session_id: str | None = None):
 
     adaptive_thinking = chat.uses_adaptive_thinking(model_id)
     prompt_cache_kwargs = _prompt_cache_kwargs(model_type)
+
+    if model_type == "ergo":
+        return BedrockModel(
+            boto_session=boto_session,
+            boto_client_config=bedrock_config,
+            model_id=model_id,
+            max_tokens=maxOutputTokens,
+            additional_args={"outputConfig": {"effort": "high"}},
+            **prompt_cache_kwargs,
+        )
 
     if chat.reasoning_mode == "Enable" and model_type != "openai" and not adaptive_thinking:
         model = BedrockModel(
