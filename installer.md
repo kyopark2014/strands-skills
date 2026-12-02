@@ -68,7 +68,7 @@ knowledge_base_role_name = f"role-knowledge-base-for-{vector_index_name}-{region
 | `role-knowledge-base-for-rag-project-{region}` | 공유 | Bedrock Knowledge Base용 역할 |
 | `role-agent-for-strands-skills-{region}` | 프로젝트 전용 | Strands Agent용 역할 |
 | `role-agentcore-memory-for-strands-skills-{region}` | 프로젝트 전용 | AgentCore Memory용 역할 |
-| `role-agentcore-gateway-websearch-for-strands-skills` | 프로젝트 전용 | AgentCore Web Search Gateway용 역할 |
+| `role-agentcore-managed-agent-for-strands-skills` | 프로젝트 전용 | AgentCore Web Search Gateway용 역할 |
 
 ### 3. Secrets Manager (프로젝트 전용)
 - `tavilyapikey-strands-skills`: Tavily API 키 (인터넷 검색)
@@ -100,7 +100,7 @@ knowledge_base_role_name = f"role-knowledge-base-for-{vector_index_name}-{region
 - **sharing_url**: `https://{cloudfront_domain}` → `application/config.json`에 저장
 
 ### 7. AgentCore Web Search Gateway (공유 가능)
-- **Gateway**: `gateway-websearch` (`us-west-2`)
+- **Gateway**: `managed-agent` (`us-west-2`)
 - **Target**: 관리형 `web-search` 커넥터
 - 이미 존재하면 재사용
 
@@ -116,7 +116,7 @@ knowledge_base_role_name = f"role-knowledge-base-for-{vector_index_name}-{region
 | OpenSearch 컬렉션 | `rag-project` |
 | Knowledge Base | `rag-project` |
 | CloudFront | `CloudFront-for-rag-project` |
-| AgentCore Gateway | `gateway-websearch` (us-east-1) |
+| AgentCore Gateway | `managed-agent` (us-east-1) |
 
 프로젝트별로 독립적으로 유지되는 리소스는 **Secrets**, **Agent IAM 역할**, **AgentCore Memory 역할**입니다.
 
