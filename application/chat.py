@@ -8,7 +8,6 @@ import logging
 import sys
 import re
 import base64
-import PyPDF2
 import csv
 import os
 import json
@@ -137,13 +136,16 @@ def get_max_output_tokens(model_id: str = "") -> int:
         return 64000
     return 8192
 
-def update(modelName, reasoningMode, debugMode):    
+def update(modelName, reasoningMode=None, debugMode=None):    
     global model_name, model_id, model_type, reasoning_mode, debug_mode, models, bedrock_region
 
     # load mcp.env    
-    mcp_env = utils.load_mcp_env()
+    try:
+        mcp_env = utils.load_mcp_env()
+    except Exception:
+        mcp_env = {"user_id": user_id}
     
-    if model_name != modelName:
+    if modelName and model_name != modelName:
         model_name = modelName
         logger.info(f"model_name: {model_name}")
         
@@ -153,18 +155,21 @@ def update(modelName, reasoningMode, debugMode):
             model_type = models[0]["model_type"]
             bedrock_region = models[0]["bedrock_region"]
 
-    if reasoningMode != reasoning_mode:
+    if reasoningMode is not None and reasoningMode != reasoning_mode:
         reasoning_mode = reasoningMode
         logger.info(f"reasoning_mode: {reasoning_mode}")
 
-    if debugMode != debug_mode:
+    if debugMode is not None and debugMode != debug_mode:
         debug_mode = debugMode
         logger.info(f"debug_mode: {debug_mode}")        
 
     # update mcp.env    
     mcp_env['user_id'] = user_id
-    utils.save_mcp_env(mcp_env)
-    logger.info(f"mcp.env updated: {mcp_env}")
+    try:
+        utils.save_mcp_env(mcp_env)
+        logger.info(f"mcp.env updated: {mcp_env}")
+    except Exception:
+        logger.debug("mcp.env update skipped", exc_info=True)
 
 def create_object(key, body):
     """
@@ -502,6 +507,7 @@ def load_document(file_type, s3_file_name):
     contents = ""
     if file_type == 'pdf':
         contents = doc.get()['Body'].read()
+        import PyPDF2
         reader = PyPDF2.PdfReader(BytesIO(contents))
         
         raw_text = []
@@ -1776,6 +1782,60 @@ def summary_image(img_base64, instruction):
             raise Exception("Not able to request to LLM")
 
     return extracted_text
+
+
+def _prompt_with_files(prompt: str, files: list | None) -> str:
+    refs = [str(item).strip() for item in (files or []) if str(item).strip()]
+    if not refs:
+        return prompt
+    attached = "\n".join(f"- {ref}" for ref in refs)
+    base = (prompt or "").strip() or "첨부한 파일을 분석해주세요."
+    return f"{base}\n\n첨부 파일:\n{attached}"
+
+
+def run_agent(
+    prompt,
+    user_id,
+    mcp_servers,
+    model_name,
+    runtime_session_id,
+    notification_queue=None,
+    skill_list=None,
+    strands_tools=None,
+    guardrail_enabled=None,
+    memory_enabled=None,
+    files=None,
+    task_id=None,
+):
+    """Sync entry used by the React/FastAPI chat stream."""
+    import asyncio
+
+    globals()["user_id"] = user_id
+    update(modelName=model_name, debugMode="Enable")
+    query = _prompt_with_files(prompt, files)
+    logger.info(
+        "run_agent user=%s task=%s session=%s files=%s guardrail=%s memory=%s",
+        user_id,
+        task_id,
+        runtime_session_id,
+        len(files or []),
+        guardrail_enabled,
+        memory_enabled,
+    )
+    try:
+        from application import strands_agent as strands_agent_mod
+    except ImportError:
+        import strands_agent as strands_agent_mod
+
+    return asyncio.run(
+        strands_agent_mod.run_strands_agent(
+            query=query,
+            strands_tools=strands_tools or [],
+            mcp_servers=mcp_servers or [],
+            skill_list=skill_list or [],
+            notification_queue=notification_queue,
+        )
+    )
 
 
 def summarize_image(image_content, prompt, st):

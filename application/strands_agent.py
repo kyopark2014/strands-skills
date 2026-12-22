@@ -1,4 +1,5 @@
 import hashlib
+import os
 import re
 import contextlib
 import info
@@ -9,6 +10,7 @@ import sys
 import utils
 import boto3
 import subprocess
+import chat
 
 from contextlib import contextmanager
 from typing import Any, Dict, List, Optional

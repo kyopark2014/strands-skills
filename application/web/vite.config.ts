@@ -1,19 +1,38 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
+import { fileURLToPath } from "node:url";
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
+  build: {
+    outDir: "dist",
+    emptyOutDir: true,
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL("./index.html", import.meta.url)),
+        // Standalone bundle for the server-rendered markdown viewer
+        // (draws ```mermaid fences). Served at /share-viewer.js.
+        "share-viewer": fileURLToPath(
+          new URL("./src/shareViewer.ts", import.meta.url),
+        ),
+      },
+      output: {
+        entryFileNames: (chunk) =>
+          chunk.name === "share-viewer"
+            ? "share-viewer.js"
+            : "assets/[name]-[hash].js",
+        chunkFileNames: "assets/[name]-[hash].js",
+        assetFileNames: "assets/[name]-[hash][extname]",
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {
-      '/api': {
-        target: 'http://localhost:8000',
+      "/api": {
+        target: "http://localhost:8501",
         changeOrigin: true,
       },
     },
   },
-  build: {
-    outDir: 'dist',
-    sourcemap: true,
-  },
-})
+});
